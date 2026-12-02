@@ -1,0 +1,1 @@
+reveal scry(67); /> expect runtime error: scry: card must be a scroll</

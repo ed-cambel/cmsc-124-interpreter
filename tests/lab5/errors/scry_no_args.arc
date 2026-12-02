@@ -1,0 +1,1 @@
+reveal scry(); /> expect runtime error: Expected 1 arguments but got 0</
