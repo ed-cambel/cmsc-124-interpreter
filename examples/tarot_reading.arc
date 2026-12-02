@@ -17,4 +17,12 @@ reveal "\n===== DRAW 10 =====";
 reveal draw(10);
 
 reveal "\n===== DRAW 12 =====";
-reveal draw(12);
+reveal draw(12); 
+
+reveal scry("The Fool");
+
+/> expected:
+The Fool 
+Upright: innocence, new beginnings, free spirit
+Reversed: recklessness, taken advantage of, inconsideration
+</
