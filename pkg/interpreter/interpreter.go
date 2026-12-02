@@ -3,6 +3,7 @@ package interpreter
 import (
 	"arkana/pkg/ast"
 	"fmt"
+	"strings"
 )
 
 type Interpreter struct {
@@ -10,8 +11,9 @@ type Interpreter struct {
 }
 
 func New() *Interpreter {
-	return &Interpreter{env: NewEnvironment(nil)}
-
+	in := &Interpreter{env: NewEnvironment(nil)}
+	in.defineNatives()
+	return in
 }
 
 // evaluates one expression, used by --eval and the REPL
@@ -72,4 +74,32 @@ func (in *Interpreter) executeBlock(stmts []ast.Stmt, env *Environment) {
 	for _, s := range stmts {
 		in.exec(s)
 	}
+}
+
+func unescape(s string) string {
+	var sb strings.Builder
+	for i := 0; i < len(s); i++ {
+		if s[i] == '\\' && i+1 < len(s) {
+			switch s[i+1] {
+			case 'n':
+				sb.WriteByte('\n')
+				i++
+				continue
+			case 't':
+				sb.WriteByte('\t')
+				i++
+				continue
+			case '"':
+				sb.WriteByte('"')
+				i++
+				continue
+			case '\\':
+				sb.WriteByte('\\')
+				i++
+				continue
+			}
+		}
+		sb.WriteByte(s[i])
+	}
+	return sb.String()
 }
