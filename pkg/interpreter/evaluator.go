@@ -15,6 +15,10 @@ func (in *Interpreter) Evaluate(e ast.Expr) any {
 		value := in.Evaluate(n.Value)
 		return in.env.Assign(n.Name, value)
 	case ast.Literal:
+		if str, ok := n.Value.(string); ok {
+			return unescape(str)
+		}
+		
 		return n.Value
 	case ast.Grouping:
 		return in.Evaluate(n.Expression)
@@ -37,6 +41,11 @@ func (in *Interpreter) Evaluate(e ast.Expr) any {
 				Message: fmt.Sprintf("Expected %d arguments but got %d.", fn.Arity(), len(args)),
 			})
 		}
+
+		if native, isNative := fn.(*NativeFunc); isNative {
+			return callNative(native, in, args, n.Paren)
+		}
+
 		return fn.Call(in, args)
 	case ast.Unary:
 		right := in.Evaluate(n.Right)
