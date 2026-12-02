@@ -2,8 +2,8 @@
 
 ## Creators
 
-- Edriellen Mey Cambel (ed-cambel)
-- Rose Antonette Kaindoy (rskaindoy)
+- Edriellen Mey Cambel (@ed-cambel)
+- Rose Antonette Kaindoy (@rskaindoy)
 
 ## Overview
 
@@ -38,25 +38,25 @@ Exit codes: 0 when program runs successfully, 65 when a lexical or syntax error 
 
 ### Keywords
 
-| Keyword  | Purpose                                                                                  |
-| -------- | ---------------------------------------------------------------------------------------- |
-| `grain`  | Integer data type                                                                        |
-| `dram`   | Floating-point data type                                                                 |
-| `scroll` | String data type                                                                         |
-| `rune`   | Character data type                                                                      |
-| `boon`   | Boolean value `true`                                                                     |
-| `bane`   | Boolean value `false`                                                                    |
-| `nil`    | No-value literal                                                                         |
-| `seal`   | Constant declaration                                                                     |
-| `when`   | Runs a statement if the condition is truthy                                              |
-| `lest`   | Runs the alternative statement of a `when` when its condition is falsey                  |
-| `augur`  | Evaluates target variable or expression for matching                                     |
-| `sign`   | Defines literal value to match against target variable                                   |
-| `fate`   | Fallback block when no cases match                                                       |
-| `ritual` | Repeats a statement while its condition is truthy (while form for now)                   |
-| `skip`   | Skips to the next iteration of loop                                                      |
-| `dispel` | Terminates loop                                                                          |
-| `reveal` | Evaluates an expression and prints the value                                             |
+| Keyword  | Purpose                                                                 |
+| -------- | ----------------------------------------------------------------------- |
+| `grain`  | Integer data type                                                       |
+| `dram`   | Floating-point data type                                                |
+| `scroll` | String data type                                                        |
+| `rune`   | Character data type                                                     |
+| `boon`   | Boolean value `true`                                                    |
+| `bane`   | Boolean value `false`                                                   |
+| `nil`    | No-value literal                                                        |
+| `seal`   | Constant declaration                                                    |
+| `when`   | Runs a statement if the condition is truthy                             |
+| `lest`   | Runs the alternative statement of a `when` when its condition is falsey |
+| `augur`  | Evaluates target variable or expression for matching                    |
+| `sign`   | Defines literal value to match against target variable                  |
+| `fate`   | Fallback block when no cases match                                      |
+| `ritual` | Repeats a statement while its condition is truthy (while form for now)  |
+| `skip`   | Skips to the next iteration of loop                                     |
+| `dispel` | Terminates loop                                                         |
+| `reveal` | Evaluates an expression and prints the value                            |
 
 ### Operators
 
@@ -241,9 +241,9 @@ primary    → NUMBER | STRING | "boon" | "bane" | "nil" | IDENTIFIER | "(" expr
 
 ## Native functions
 
-| Name   | Arguments         | Returns | Notes     |
-| ------ | ----------------- | ------- | --------- |
-| [name] | [count and types] | [type]  | [caveats] |
+| Name   | Arguments  | Returns                             | Notes                                                                       |
+| ------ | ---------- | ----------------------------------- | --------------------------------------------------------------------------- |
+| `draw` | 1, `grain` | `n` number of cards drawn from deck | Can only accept `grain (int)` between 1 and 22, no other data types allowed |
 
 ## Errors and diagnostics
 
@@ -272,7 +272,20 @@ Message format:
 | tests/lab5 | Functions | inline  | none         |
 
 ```
-[specific tests]...
+python3 run_tests.py tests/lab1/<file>.arc
+python3 run_tests.py tests/lab2/<file>.arc
+python3 run_tests.py tests/lab3/<file>.arc
+python3 run_tests.py tests/lab4/<file>.arc
+python3 run_tests.py tests/lab5/<file>.arc
+
+```
+
+```
+python3 run_tests.py tests/lab1/invalid.arc
+python3 run_tests.py tests/lab2/comments.arc
+python3 run_tests.py tests/lab3/grouping.arc
+python3 run_tests.py tests/lab4/missing_value.arc
+python3 run_tests.py tests/lab5/call_no_args.arc
 ```
 
 Run locally with:
@@ -365,3 +378,4 @@ approval of your own work.]
 | Lab 4    | Edited REPL to now execute statements, keeps variables across lines, and prints bare expression values |
 | Lab 5    | Extended grammar to add when statements                                                                |
 | Lab 5    | Added `ritual` while loop: `ritual (condition) statement`                                              |
+| Lab 5    | Added `draw` native function: `draw(n)`                                                                |

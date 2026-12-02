@@ -1,10 +1,10 @@
-reveal "\n ===== DRAW 1 =====";
+reveal "\n===== DRAW 1 =====";
 reveal draw(1);
 
-reveal "\n ===== DRAW 2 =====";
+reveal "\n===== DRAW 2 =====";
 reveal draw(2);
 
-reveal "\n ===== DRAW 3 =====";
+reveal "\n===== DRAW 3 =====";
 reveal draw(3);
 
 reveal "\n===== DRAW 5 =====";
