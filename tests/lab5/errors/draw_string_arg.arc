@@ -1,0 +1,1 @@
+reveal draw("a"); /> expect runtime error: draw: n must be a grain </
