@@ -7,8 +7,7 @@
 
 ## Overview
 
-This project involves designing and implementing an interpreter for a programming language developed as part of the CMSC 124 course.
-[what the language is for, who would use it, what writing it feels like.]
+This project involves designing and implementing an interpreter for a programming language developed as part of the CMSC 124 course. Arkana is a statistically typed scripting language with a witch theme, built for writing divination programs such as tarot readings. It is for hobbyists, who want to create programs in a magic-filled, whimsical way. Writing a porgram feels like casting spells, with the use of `spell` for its function declaration. It also has `grain`, `dram`, and `scroll` for the data types, which act as the 'ingredients' for the spell. The native functions center around tarot and horoscopes, tools used for divination and insight.
 
 ## Host language and build
 
@@ -16,7 +15,7 @@ This project involves designing and implementing an interpreter for a programmin
 - Module: `arkana`
 - Version metadata: `go.mod`
 - Build: `./build.sh`
-- [Anything a fresh clone needs to know.]
+- No external dependencies needed
 
 ## Running it
 
@@ -95,7 +94,8 @@ Exit codes: 0 when program runs successfully, 65 when a lexical or syntax error 
 - Case-sensitive: yes
 - Identifiers cannot begin with a digit.
 - Keywords are lowercase and are recognized only when the complete lexeme exactly matches a reserved keyword.
-- [Reserved patterns, length limits, or other restrictions.]
+- No length limit of identifiers.
+- Built-in functions are not keywords, but declaring a global with the same name causes an error.
 
 ### Comments
 
@@ -125,9 +125,9 @@ Token(type=STRING, lexeme="hello", literal=hello, line=1)
 ```
 program 	  → declaration* EOF
 declaration → varDecl | statement
-varDecl     → type IDENTIFIER ( "->" expression )? ";" | "seal" IDENTIFIER "->" expression ";"
+varDecl     → type IDENTIFIER ( "->" expression )? ";" | "seal" | "seal" IDENTIFIER "->" expression ";"
 type        → "grain" | "dram" | "scroll" | "rune"
-statement   → revStmt | exprStmt | blockStmt | whenStmt | ritualStmt
+statement   → revStmt | exprStmt | blockStmt | whenStmt | ritualStmt | spellStmt | yieldStmt
 whenStmt    → "when" "(" expression ")" statement ( "lest" statement )?
 ritualStmt  → "ritual" "(" expression ")" statement
             | "ritual" "(" ( varDecl | exprStmt | ";" )
@@ -135,7 +135,11 @@ ritualStmt  → "ritual" "(" expression ")" statement
               expression? ")" statement
 blockStmt   → "{" declaration* "}"
 revStmt     → "reveal" expression ";"
+yieldStmt   → "yield" expression? ";"
 exprStmt    → expression ";"
+spellStmt   → "spell" IDENTIFIER "(" parameters? ")" "{" declaration* "}"
+parameters  → paramType IDENTIFIER ( "," paramType IDENTIFIER )*
+paramType   → "grain" | "dram" | "scroll" | "spell"
 
 expression → assignment
 assignment → IDENTIFIER "->" assignment | or
@@ -343,6 +347,9 @@ Moonbrew
 - Ints and floats kept as separate kinds, with 2 and 2.0 printing differently.
 - Lexical scope since a name resolves by where it is written, not by who called, so you can read a program’s lookups straight from the source.
 - Fixed types is observed. A variable declared `grain` can’t silently become a `scroll`, which catches wrong-type assignments at the point they happen. `grain` to `dram` is allowed because it loses nothing and matches the existing int-with-float arithmetic. The cost is an extra check on every declaration and assignment, plus the `nil` exception that makes uninitialized variables work.
+- `rune` is declared but can't be initialized yet, because the language has no character literal. Rather than invent one, I left it unfinished.
+- Spells are closures: each call to a factory gets its own environment, so two counters from one factory don't share state.
+- `draw` returns one joined scroll, because the language has no lists.
 
 [Why the language is the way it is. Cover the choices that surprised you, the
 features you cut, and the decisions you reversed. Specific reasons, not
