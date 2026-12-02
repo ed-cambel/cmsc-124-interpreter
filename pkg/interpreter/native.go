@@ -37,4 +37,5 @@ func (in *Interpreter) defineNative(name string, arity int, fn func(*Interpreter
 
 func (in *Interpreter) defineNatives() {
 	in.defineNative("draw", 1, drawCard{}.Call)
+	in.defineNative("scry", 1, scryCard)
 }
