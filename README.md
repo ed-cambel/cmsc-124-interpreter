@@ -245,9 +245,10 @@ primary    → NUMBER | STRING | "boon" | "bane" | "nil" | IDENTIFIER | "(" expr
 
 ## Native functions
 
-| Name   | Arguments  | Returns                             | Notes                                                                       |
-| ------ | ---------- | ----------------------------------- | --------------------------------------------------------------------------- |
-| `draw` | 1, `grain` | `n` number of cards drawn from deck | Can only accept `grain (int)` between 1 and 22, no other data types allowed |
+| Name   | Arguments   | Returns                               | Notes                                                                                             |
+| ------ | ----------- | ------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `draw` | 1, `grain`  | `n` number of cards drawn from deck   | Can only accept `grain (int)` between 1 and 22, no other data types allowed                       |
+| `scry` | 1, `scroll` | description of card in scroll(string) | Only accepts `scroll` as arguments, input must be an exact match of card, lowercase is a mismatch |
 
 ## Errors and diagnostics
 
