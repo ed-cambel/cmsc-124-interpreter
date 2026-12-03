@@ -52,7 +52,7 @@ Exit codes: 0 when program runs successfully, 65 when a lexical or syntax error 
 | `augur`  | Evaluates target variable or expression for matching                    |
 | `sign`   | Defines literal value to match against target variable                  |
 | `fate`   | Fallback block when no cases match                                      |
-| `ritual` | Repeats a statement while its condition is truthy (while form for now)  |
+| `ritual` | Repeats a statement while its condition is truthy (while and for forms)  |
 | `skip`   | Skips to the next iteration of loop                                     |
 | `dispel` | Terminates loop                                                         |
 | `reveal` | Evaluates an expression and prints the value                            |
@@ -125,7 +125,7 @@ Token(type=STRING, lexeme="hello", literal=hello, line=1)
 ```
 program 	  → declaration* EOF
 declaration → varDecl | statement
-varDecl     → type IDENTIFIER ( "->" expression )? ";" | "seal" | "seal" IDENTIFIER "->" expression ";"
+varDecl     → type IDENTIFIER ( "->" expression )? ";" | "seal" IDENTIFIER "->" expression ";"
 type        → "grain" | "dram" | "scroll" | "rune"
 statement   → revStmt | exprStmt | blockStmt | whenStmt | ritualStmt | spellStmt | yieldStmt
 whenStmt    → "when" "(" expression ")" statement ( "lest" statement )?
@@ -201,7 +201,7 @@ primary    → NUMBER | STRING | "boon" | "bane" | "nil" | IDENTIFIER | "(" expr
 - Evaluation order: left operand, then right
 - Arithmetic: `- * / %` and unary `-` accept numbers only. Operands are checked before the operation (`checkNumberOperand` for unary, `checkNumberOperands` for binary)
   - `int op int` stays an int for `+ - * %`
-  - `int / int` is promoted to a float, (e.g. `5 / 2` is `2.5`);interger division will be added
+  - `int / int` is promoted to a float, (e.g. `5 / 2` is `2.5`)
   - `int op float` converts the int to a float (e.g. `1 + 2.5` is `3.5`)
   - `%` takes the sign of the left operand: `5.5 % 2.5` is `0.5` (`5.5 - 2.5*2`), `-5.5 % 2.5` is `-0.5` (`-5.5 - 2.5*(-2)`), `0.5 % 2` is `0.5`.
 - `+` on strings: string + string concatenates; mixed types result in an error (e.g. "a" + 1 is an error)
@@ -239,7 +239,7 @@ primary    → NUMBER | STRING | "boon" | "bane" | "nil" | IDENTIFIER | "(" expr
 - Conditionals: `when (cond) stmt` runs `stmt` if `cond` is truthy; `lest` supplies the alternative. No `lest` means nothing runs when falsey. `lest when (...)` chains as else-if.
 - Logical operators return: the deciding operand. `&&` returns the left if falsey, else the right. `||` returns the left if truthy, else the right. The right side runs only when needed.
 - Dangling else binds to: the nearest `when`
-- Closure capture of a loop variable: [per iteration, or shared]
+- Closure capture of a loop variable: A ritual body block gets fresh locals on every iteration. In the for form, the loop variable is declared once, so all iterations share a single binding, and a spell that captures it sees its latest value.
 - Function with no return statement produces: `nil`
 - Arity mismatch: runtime error `Expected N arguments but got M.` (exit 70)
 - Recursion: a function can call itself, and mutual recursion works because both names exist in the global environment by the time anything is called.
@@ -364,7 +364,6 @@ approval of your own work.]
 - `--parse` and `--eval` only accept expressions terminated by `;`.
 - `boon/bane` values cannot be stored in variables, since there is no bool type keyword yet.
 - `rune` variables can only hold `nil`, since there is no `rune` literal yet.
-- The for form of `ritual` is not implemented; only `ritual (condition) statement` works.
 - `skip`, `dispel`, `augur`, `sign`, and `fate` are reserved but not implemented yet.
 - Recursion deeper than 1000 active calls is rejected, even where the Go stack could hold more.
 - [What doesn't work, what is unimplemented, where behavior is worse than you
@@ -390,3 +389,5 @@ approval of your own work.]
 | Lab 5    | Extended grammar to add when statements                                                                |
 | Lab 5    | Added `ritual` while loop: `ritual (condition) statement`                                              |
 | Lab 5    | Added `draw` native function: `draw(n)`                                                                |
+| Lab 5    | Added `oracle` native function: `oracle(scroll)`                                                       |
+| Lab 5    | Added the for form of ritual: ritual (init; condition; increment) statement                            |
