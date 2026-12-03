@@ -18,7 +18,7 @@ func (in *Interpreter) Evaluate(e ast.Expr) any {
 		if str, ok := n.Value.(string); ok {
 			return unescape(str)
 		}
-		
+
 		return n.Value
 	case ast.Grouping:
 		return in.Evaluate(n.Expression)
@@ -41,6 +41,15 @@ func (in *Interpreter) Evaluate(e ast.Expr) any {
 				Message: fmt.Sprintf("Expected %d arguments but got %d.", fn.Arity(), len(args)),
 			})
 		}
+
+		if in.depth >= maxCallDepth {
+			panic(RuntimeError{
+				Token:   n.Paren,
+				Message: fmt.Sprintf("Stack overflow: exceeded the maximum call depth of %d.", maxCallDepth),
+			})
+		}
+		in.depth++
+		defer func() { in.depth-- }()
 
 		if native, isNative := fn.(*NativeFunc); isNative {
 			return callNative(native, in, args, n.Paren)

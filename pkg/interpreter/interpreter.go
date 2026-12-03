@@ -7,8 +7,12 @@ import (
 )
 
 type Interpreter struct {
-	env *Environment
+	env   *Environment
+	depth int // how many calls are active right now
 }
+
+// caps nested calls so runaway recursion is a runtime error instead of crashing the Go stack
+const maxCallDepth = 1000
 
 func New() *Interpreter {
 	in := &Interpreter{env: NewEnvironment(nil)}
