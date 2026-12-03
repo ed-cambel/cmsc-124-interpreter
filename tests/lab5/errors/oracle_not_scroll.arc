@@ -1,0 +1,1 @@
+oracle(42); /> expect runtime error: oracle: question must be a scroll </

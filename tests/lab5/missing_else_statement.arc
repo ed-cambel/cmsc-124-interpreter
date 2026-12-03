@@ -1,0 +1,1 @@
+when (boon) {reveal 1;}       /> expect: 1 </

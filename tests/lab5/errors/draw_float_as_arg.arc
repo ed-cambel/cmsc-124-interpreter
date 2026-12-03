@@ -1,0 +1,1 @@
+reveal draw(0); /> expect runtime error: draw: n must be between 1 and 22 </

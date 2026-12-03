@@ -11,10 +11,12 @@ import (
 type parseAbort struct{}
 
 type Parser struct {
-	tokens  []scanner.Token
-	current int
-	IsError bool
-	exprs   []ast.Expr
+	tokens        []scanner.Token
+	current       int
+	depth         int
+	IsError       bool
+	exprs         []ast.Expr
+	functionDepth int // how many function bodies we are inside; 0 means top-level code
 }
 
 // Constructor
@@ -52,14 +54,30 @@ func (p *Parser) ParseProgram() []ast.Stmt {
 func (p *Parser) parseStatement() (stmt ast.Stmt) {
 	defer p.recoverStatement(&stmt)
 
+	if p.match(scanner.WHEN) {
+		return p.ifStatement()
+	}
+
+	if p.match(scanner.RITUAL) {
+		return p.ritualStatement()
+	}
+
+	if p.match(scanner.LEFT_BRACE) {
+		return p.blockStatement()
+	}
+
 	if p.match(scanner.REVEAL) {
 		value := p.expression()
 		p.consume(scanner.SEMICOLON, "Expect ';' after value.")
 		return ast.RevealStmt{Expression: value}
 	}
 
-	if p.match(scanner.LEFT_BRACE) {
-		return ast.BlockStmt{Statements: p.block()}
+	if p.match(scanner.SPELL) {
+		return p.function()
+	}
+
+	if p.match(scanner.YIELD) {
+		return p.yieldStatement()
 	}
 
 	expr := p.expression()
@@ -100,8 +118,72 @@ func (p *Parser) varDeclaration(typeToken scanner.Token, isSeal bool) ast.Stmt {
 	return ast.VarStmt{Name: varName, Type: typeToken, Initializer: initializer, IsSeal: isSeal}
 }
 
+func (p *Parser) function() ast.Stmt {
+	name := p.consume(scanner.IDENTIFIER, "Expect function name.")
+	p.consume(scanner.LEFT_PAREN, "Expect '(' after function name.")
+
+	var params []ast.Param
+	if !p.check(scanner.RIGHT_PAREN) {
+		for {
+			if !p.match(scanner.GRAIN, scanner.DRAM, scanner.SCROLL, scanner.SPELL) {
+				p.ParseError(p.peek(), "Expect parameter type.")
+				panic(parseAbort{})
+			}
+			typ := p.previous()
+			pname := p.consume(scanner.IDENTIFIER, "Expect parameter name.")
+			params = append(params, ast.Param{Name: pname, Type: typ})
+
+			if !p.match(scanner.COMMA) {
+				break
+			}
+		}
+	}
+	p.consume(scanner.RIGHT_PAREN, "Expect ')' after parameters.")
+	p.consume(scanner.LEFT_BRACE, "Expect '{' before function body.")
+
+	p.functionDepth++
+	defer func() { p.functionDepth-- }()
+
+	return ast.SpellStmt{Name: name, Params: params, Body: p.block()}
+}
+
+func (p *Parser) call() ast.Expr {
+	expr := p.primary()
+	for p.match(scanner.LEFT_PAREN) {
+		var args []ast.Expr
+		if !p.check(scanner.RIGHT_PAREN) {
+			for {
+				args = append(args, p.expression())
+				if !p.match(scanner.COMMA) {
+					break
+				}
+			}
+		}
+		paren := p.consume(scanner.RIGHT_PAREN, "Expect ')' after arguments.")
+		expr = ast.CallExpr{Callee: expr, Paren: paren, Args: args}
+	}
+	return expr
+}
+
+func (p *Parser) yieldStatement() ast.Stmt {
+	keyword := p.previous()
+
+	if p.functionDepth == 0 {
+		// reported but not aborted: the parser isn't confused, only the placement is illegal
+		p.ParseError(keyword, "Can't return from top-level code.")
+	}
+
+	var value ast.Expr
+	if !p.check(scanner.SEMICOLON) {
+		value = p.expression()
+	}
+
+	p.consume(scanner.SEMICOLON, "Expect ';' after return value.")
+	return ast.YieldStmt{Keyword: keyword, Value: value}
+}
+
 // block parses statements up to the closing brace; the opening brace is already consumed
-// statements that fail to parse recover inside parseDeclaration and come back nil, so they are skipped
+// statements that fail to parse recover inside parseStatement and come back nil, so they are skipped
 // loop always terminates since every iteration consumes at least one token (or stops at EOF)
 func (p *Parser) block() []ast.Stmt {
 	var stmts []ast.Stmt
@@ -138,6 +220,90 @@ func (p *Parser) assignment() ast.Expr {
 	}
 
 	return expr
+}
+
+func (p *Parser) ifStatement() ast.Stmt {
+	p.consume(scanner.LEFT_PAREN, "Expect '(' after 'when'.")
+	condition := p.expression()
+	p.consume(scanner.RIGHT_PAREN, "Expect ')' after condition.")
+
+	thenBranch := p.parseStatement()
+	var elseBranch ast.Stmt
+	if p.match(scanner.LEST) {
+		elseBranch = p.parseStatement()
+	}
+
+	return ast.IfStmt{Condition: condition, Then: thenBranch, Else: elseBranch}
+}
+
+// parses both loop forms after 'ritual':
+//
+//	while form: ritual (condition) body
+//	for form:   ritual (initializer; condition; increment) body, where any clause may be empty
+//
+// the for form is rewritten into the while form, so the interpreter never sees a separate for node
+func (p *Parser) ritualStatement() ast.Stmt {
+	p.consume(scanner.LEFT_PAREN, "Expect '(' after 'ritual'.")
+
+	var initializer ast.Stmt
+	switch {
+	case p.match(scanner.SEMICOLON):
+		// no initializer
+	case p.match(scanner.GRAIN, scanner.DRAM, scanner.SCROLL, scanner.RUNE):
+		initializer = p.varDeclaration(p.previous(), false) // consumes its own ';'
+	case p.match(scanner.SEAL):
+		initializer = p.varDeclaration(scanner.Token{}, true)
+	default:
+		expr := p.expression()
+		if p.match(scanner.RIGHT_PAREN) {
+			// ')' right after the first expression means the while form
+			return ast.RitualStmt{Condition: expr, Body: p.parseStatement()}
+		}
+		p.consume(scanner.SEMICOLON, "Expect ')' after condition.") // keeps the while-form error message
+		initializer = ast.ExprStmt{Expression: expr}
+	}
+
+	var condition ast.Expr = ast.Literal{Value: true} // an empty condition loops forever
+	if !p.check(scanner.SEMICOLON) {
+		condition = p.expression()
+	}
+	p.consume(scanner.SEMICOLON, "Expect ';' after loop condition.")
+
+	var increment ast.Expr
+	if !p.check(scanner.RIGHT_PAREN) {
+		increment = p.expression()
+	}
+	p.consume(scanner.RIGHT_PAREN, "Expect ')' after for clauses.")
+
+	body := p.parseStatement()
+	if increment != nil {
+		body = ast.BlockStmt{Statements: []ast.Stmt{body, ast.ExprStmt{Expression: increment}}}
+	}
+
+	var loop ast.Stmt = ast.RitualStmt{Condition: condition, Body: body}
+	if initializer != nil {
+		// the wrapper block keeps the loop variable scoped to the loop
+		loop = ast.BlockStmt{Statements: []ast.Stmt{initializer, loop}}
+	}
+
+	return loop
+}
+
+func (p *Parser) blockStatement() ast.Stmt {
+	p.depth++
+	defer func() { p.depth-- }()
+
+	var stmts []ast.Stmt
+
+	// Parse declarations and statements until we reach a right brace or the end of the file
+	for !p.check(scanner.RIGHT_BRACE) && !p.isAtEnd() {
+		if stmt := p.parseDeclaration(); stmt != nil {
+			stmts = append(stmts, stmt)
+		}
+	}
+
+	p.consume(scanner.RIGHT_BRACE, "Expect '}' after block.")
+	return ast.BlockStmt{Statements: stmts}
 }
 
 func (p *Parser) or() ast.Expr {
@@ -245,7 +411,7 @@ func (p *Parser) unary() ast.Expr {
 		}
 	}
 
-	return p.primary()
+	return p.call()
 }
 
 func (p *Parser) primary() ast.Expr {
@@ -370,6 +536,10 @@ func (p *Parser) ParseError(token scanner.Token, message string) {
 
 // skips to after the terminator or eof
 func (p *Parser) synchronize() {
+	if p.depth > 0 && p.check(scanner.RIGHT_BRACE) {
+		return
+	}
+
 	if !p.isAtEnd() {
 		p.advance()
 	}
@@ -379,7 +549,13 @@ func (p *Parser) synchronize() {
 		}
 
 		switch p.peek().Type {
-		case scanner.GRAIN, scanner.DRAM, scanner.SCROLL, scanner.RUNE, scanner.SEAL, scanner.REVEAL:
+		case scanner.REVEAL, scanner.WHEN, scanner.RITUAL, scanner.LEFT_BRACE:
+			return
+		case scanner.LEST, scanner.RIGHT_BRACE:
+			if p.depth > 0 {
+				return
+			}
+		case scanner.GRAIN, scanner.DRAM, scanner.SCROLL, scanner.RUNE, scanner.SEAL:
 			return
 		}
 

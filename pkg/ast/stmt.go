@@ -32,9 +32,47 @@ type RevealStmt struct {
 
 func (RevealStmt) stmt() {}
 
-// BlockStmt groups declarations and statements into their own nested scope
+// IfStmt evaluates a condition and executes one of two statements
+type IfStmt struct {
+	Condition Expr
+	Then      Stmt
+	Else      Stmt
+}
+
+func (IfStmt) stmt() {}
+
+// BlockStmt groups multiple statements together inside curly braces
 type BlockStmt struct {
-	Statements []Stmt // declarations are also Stmts (VarStmt), in source order
+	Statements []Stmt
 }
 
 func (BlockStmt) stmt() {}
+
+// RitualStmt repeats Body while Condition is truthy; acts like while or for loop
+type RitualStmt struct {
+	Condition Expr
+	Body      Stmt
+}
+
+func (RitualStmt) stmt() {}
+
+type SpellStmt struct {
+	Name   scanner.Token
+	Params []Param
+	Body   []Stmt
+}
+
+func (SpellStmt) stmt() {}
+
+type Param struct {
+	Name scanner.Token
+	Type scanner.Token
+}
+
+// YieldStmt leaves the enclosing function with Value; a bare return has a nil Value
+type YieldStmt struct {
+	Keyword scanner.Token // kept for the line number in errors
+	Value   Expr
+}
+
+func (YieldStmt) stmt() {}

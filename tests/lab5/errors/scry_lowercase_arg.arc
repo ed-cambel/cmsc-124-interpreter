@@ -1,0 +1,1 @@
+reveal scry("the tower"); /> expect runtime error: scry: unknown card 'the tower'</
