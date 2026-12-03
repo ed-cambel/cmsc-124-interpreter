@@ -59,10 +59,7 @@ func (p *Parser) parseStatement() (stmt ast.Stmt) {
 	}
 
 	if p.match(scanner.RITUAL) {
-		p.consume(scanner.LEFT_PAREN, "Expect '(' after 'ritual'.")
-		condition := p.expression()
-		p.consume(scanner.RIGHT_PAREN, "Expect ')' after condition.")
-		return ast.RitualStmt{Condition: condition, Body: p.parseStatement()}
+		return p.ritualStatement()
 	}
 
 	if p.match(scanner.LEFT_BRACE) {
@@ -237,6 +234,59 @@ func (p *Parser) ifStatement() ast.Stmt {
 	}
 
 	return ast.IfStmt{Condition: condition, Then: thenBranch, Else: elseBranch}
+}
+
+// parses both loop forms after 'ritual':
+//
+//	while form: ritual (condition) body
+//	for form:   ritual (initializer; condition; increment) body, where any clause may be empty
+//
+// the for form is rewritten into the while form, so the interpreter never sees a separate for node
+func (p *Parser) ritualStatement() ast.Stmt {
+	p.consume(scanner.LEFT_PAREN, "Expect '(' after 'ritual'.")
+
+	var initializer ast.Stmt
+	switch {
+	case p.match(scanner.SEMICOLON):
+		// no initializer
+	case p.match(scanner.GRAIN, scanner.DRAM, scanner.SCROLL, scanner.RUNE):
+		initializer = p.varDeclaration(p.previous(), false) // consumes its own ';'
+	case p.match(scanner.SEAL):
+		initializer = p.varDeclaration(scanner.Token{}, true)
+	default:
+		expr := p.expression()
+		if p.match(scanner.RIGHT_PAREN) {
+			// ')' right after the first expression means the while form
+			return ast.RitualStmt{Condition: expr, Body: p.parseStatement()}
+		}
+		p.consume(scanner.SEMICOLON, "Expect ')' after condition.") // keeps the while-form error message
+		initializer = ast.ExprStmt{Expression: expr}
+	}
+
+	var condition ast.Expr = ast.Literal{Value: true} // an empty condition loops forever
+	if !p.check(scanner.SEMICOLON) {
+		condition = p.expression()
+	}
+	p.consume(scanner.SEMICOLON, "Expect ';' after loop condition.")
+
+	var increment ast.Expr
+	if !p.check(scanner.RIGHT_PAREN) {
+		increment = p.expression()
+	}
+	p.consume(scanner.RIGHT_PAREN, "Expect ')' after for clauses.")
+
+	body := p.parseStatement()
+	if increment != nil {
+		body = ast.BlockStmt{Statements: []ast.Stmt{body, ast.ExprStmt{Expression: increment}}}
+	}
+
+	var loop ast.Stmt = ast.RitualStmt{Condition: condition, Body: body}
+	if initializer != nil {
+		// the wrapper block keeps the loop variable scoped to the loop
+		loop = ast.BlockStmt{Statements: []ast.Stmt{initializer, loop}}
+	}
+
+	return loop
 }
 
 func (p *Parser) blockStatement() ast.Stmt {
