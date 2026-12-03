@@ -1,0 +1,1 @@
+oracle("   "); /> expect runtime error: oracle: question must not be empty </
