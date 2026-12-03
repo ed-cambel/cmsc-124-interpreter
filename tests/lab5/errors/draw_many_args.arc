@@ -1,0 +1,1 @@
+reveal draw(1, 2); /> expect runtime error: Expected 1 arguments but got 2. </

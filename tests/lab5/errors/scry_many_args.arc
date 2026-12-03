@@ -1,0 +1,1 @@
+reveal scry("The Fool", "The Emperor"); /> expect runtime error: Expected 1 arguments but got 0</
