@@ -39,6 +39,7 @@ var keywords = map[string]TokenType{
 	"dram":   DRAM,
 	"scroll": SCROLL,
 	"rune":   RUNE,
+	"omen":   OMEN,
 
 	// boolean values
 	"boon": BOON,
@@ -192,7 +193,7 @@ func (s *Scanner) ScanTokens() []Token {
 			}
 
 			// TODO: implement integer division
-			
+
 			tokens = append(tokens, Token{
 				Type:   tempType,
 				Lexeme: s.source[s.start:s.current],

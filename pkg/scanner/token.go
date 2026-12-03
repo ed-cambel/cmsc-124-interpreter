@@ -41,6 +41,7 @@ const (
 	IDENTIFIER
 	STRING
 	NUMBER
+	CHAR
 	BOON
 	BANE
 	NIL
@@ -50,6 +51,7 @@ const (
 	DRAM
 	SCROLL
 	RUNE
+	OMEN
 
 	// Constant Declaration
 	SEAL
@@ -75,8 +77,7 @@ const (
 	// Output
 	REVEAL
 
-	// TODO: More Witchcraft-themed keywords
-	BREW
+	// End of File
 	EOF
 )
 
@@ -142,6 +143,8 @@ func (t TokenType) String() string {
 		return "STRING"
 	case IDENTIFIER:
 		return "IDENTIFIER"
+	case CHAR:
+		return "CHAR"
 	case GRAIN:
 		return "GRAIN"
 	case DRAM:
@@ -150,6 +153,8 @@ func (t TokenType) String() string {
 		return "SCROLL"
 	case RUNE:
 		return "RUNE"
+	case OMEN:
+		return "OMEN"
 	case BOON:
 		return "BOON"
 	case BANE:

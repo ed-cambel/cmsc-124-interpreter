@@ -11,6 +11,7 @@ const (
 	kindGrain
 	kindDram
 	kindScroll
+	kindBool
 	kindOther
 	kindSpell
 )
@@ -24,6 +25,8 @@ func declaredKind(t scanner.TokenType) kind {
 		return kindDram
 	case scanner.SCROLL:
 		return kindScroll
+	case scanner.OMEN:
+		return kindBool
 	case scanner.SPELL:
 		return kindSpell
 	}
@@ -40,6 +43,8 @@ func kindOf(v any) kind {
 		return kindDram
 	case string:
 		return kindScroll
+	case bool:
+		return kindBool
 	case Callable:
 		return kindSpell
 	}
