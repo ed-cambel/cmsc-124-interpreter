@@ -43,6 +43,7 @@ Exit codes: 0 when program runs successfully, 65 when a lexical or syntax error 
 | `dram`   | Floating-point data type                                                |
 | `scroll` | String data type                                                        |
 | `rune`   | Character data type                                                     |
+| `omen`   | Boolean data type                                                       |
 | `boon`   | Boolean value `true`                                                    |
 | `bane`   | Boolean value `false`                                                   |
 | `nil`    | No-value literal                                                        |
@@ -126,7 +127,7 @@ Token(type=STRING, lexeme="hello", literal=hello, line=1)
 program 	  → declaration* EOF
 declaration → varDecl | statement
 varDecl     → type IDENTIFIER ( "->" expression )? ";" | "seal" IDENTIFIER "->" expression ";"
-type        → "grain" | "dram" | "scroll" | "rune"
+type        → "grain" | "dram" | "scroll" | "rune" | "omen"
 statement   → revStmt | exprStmt | blockStmt | whenStmt | ritualStmt | spellStmt | yieldStmt
 whenStmt    → "when" "(" expression ")" statement ( "lest" statement )?
 ritualStmt  → "ritual" "(" expression ")" statement
@@ -139,7 +140,7 @@ yieldStmt   → "yield" expression? ";"
 exprStmt    → expression ";"
 spellStmt   → "spell" IDENTIFIER "(" parameters? ")" "{" declaration* "}"
 parameters  → paramType IDENTIFIER ( "," paramType IDENTIFIER )*
-paramType   → "grain" | "dram" | "scroll" | "spell"
+paramType   → "grain" | "dram" | "scroll" | "omen" | "spell" 
 
 expression → assignment
 assignment → IDENTIFIER "->" assignment | or
@@ -172,7 +173,7 @@ primary    → NUMBER | STRING | "boon" | "bane" | "nil" | IDENTIFIER | "(" expr
 | `grain`         | `int`     | -                                                                         |
 | `dram`          | `float64` | -                                                                         |
 | `scroll`        | `string`  | -                                                                         |
-| `boon` / `bane` | `bool`    | Literals only. No type keyword yet, so they can't be stored in variables. |
+| `omen`          | `bool`    | Holds `boon` (true) or `bane` (false)                                     |
 | `nil`           | `nil`     | Fits any declared type.                                                   |
 | `rune`          | n/a       | No literal yet, so variables can only hold `nil`.                         |
 
@@ -201,7 +202,7 @@ primary    → NUMBER | STRING | "boon" | "bane" | "nil" | IDENTIFIER | "(" expr
 - Evaluation order: left operand, then right
 - Arithmetic: `- * / %` and unary `-` accept numbers only. Operands are checked before the operation (`checkNumberOperand` for unary, `checkNumberOperands` for binary)
   - `int op int` stays an int for `+ - * %`
-  - `int / int` is promoted to a float, (e.g. `5 / 2` is `2.5`)
+  - `int / int` is promoted to a float, (e.g. `5 / 2` is `2.5`); integer division is not implemented yet.
   - `int op float` converts the int to a float (e.g. `1 + 2.5` is `3.5`)
   - `%` takes the sign of the left operand: `5.5 % 2.5` is `0.5` (`5.5 - 2.5*2`), `-5.5 % 2.5` is `-0.5` (`-5.5 - 2.5*(-2)`), `0.5 % 2` is `0.5`.
 - `+` on strings: string + string concatenates; mixed types result in an error (e.g. "a" + 1 is an error)
@@ -362,7 +363,6 @@ approval of your own work.]
 
 - The REPL parses one line at a time, so a block, `when`, or `ritual` statement must fit on one line.
 - `--parse` and `--eval` only accept expressions terminated by `;`.
-- `boon/bane` values cannot be stored in variables, since there is no bool type keyword yet.
 - `rune` variables can only hold `nil`, since there is no `rune` literal yet.
 - `skip`, `dispel`, `augur`, `sign`, and `fate` are reserved but not implemented yet.
 - Recursion deeper than 1000 active calls is rejected, even where the Go stack could hold more.
@@ -391,3 +391,4 @@ approval of your own work.]
 | Lab 5    | Added `draw` native function: `draw(n)`                                                                |
 | Lab 5    | Added `oracle` native function: `oracle(scroll)`                                                       |
 | Lab 5    | Added the for form of ritual: ritual (init; condition; increment) statement                            |
+| Lab 5 | Added omenbool type, soboon/bane can be stored                                                            |
