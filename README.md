@@ -240,8 +240,10 @@ primary    → NUMBER | STRING | "boon" | "bane" | "nil" | IDENTIFIER | "(" expr
 - Logical operators return: the deciding operand. `&&` returns the left if falsey, else the right. `||` returns the left if truthy, else the right. The right side runs only when needed.
 - Dangling else binds to: the nearest `when`
 - Closure capture of a loop variable: [per iteration, or shared]
-- Function with no return statement produces: [value]
-- Arity mismatch: [message and exit code]
+- Function with no return statement produces: `nil`
+- Arity mismatch: runtime error `Expected N arguments but got M.` (exit 70)
+- Recursion: a function can call itself, and mutual recursion works because both names exist in the global environment by the time anything is called.
+- Maximum call depth: 1000 active calls. Exceeding it is a runtime error (exit 70) at the call's line, `Stack overflow: exceeded the maximum call depth of 1000.`, instead of crashing the host.
 
 ## Native functions
 
@@ -364,6 +366,7 @@ approval of your own work.]
 - `rune` variables can only hold `nil`, since there is no `rune` literal yet.
 - The for form of `ritual` is not implemented; only `ritual (condition) statement` works.
 - `skip`, `dispel`, `augur`, `sign`, and `fate` are reserved but not implemented yet.
+- Recursion deeper than 1000 active calls is rejected, even where the Go stack could hold more.
 - [What doesn't work, what is unimplemented, where behavior is worse than you
   would like.]
 
