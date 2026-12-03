@@ -52,7 +52,7 @@ Exit codes: 0 when program runs successfully, 65 when a lexical or syntax error 
 | `augur`  | Evaluates target variable or expression for matching                    |
 | `sign`   | Defines literal value to match against target variable                  |
 | `fate`   | Fallback block when no cases match                                      |
-| `ritual` | Repeats a statement while its condition is truthy (while and for forms)  |
+| `ritual` | Repeats a statement while its condition is truthy (while and for forms) |
 | `skip`   | Skips to the next iteration of loop                                     |
 | `dispel` | Terminates loop                                                         |
 | `reveal` | Evaluates an expression and prints the value                            |
@@ -61,6 +61,15 @@ Exit codes: 0 when program runs successfully, 65 when a lexical or syntax error 
 
 | Operator | Category   | Operands | Associativity | Precedence |
 | -------- | ---------- | -------- | ------------- | ---------- |
+| `->`     | assignment | binary   | right         | 1          |
+| `\|\|`   | logical    | binary   | left          | 2          |
+| `&&`     | logical    | binary   | left          | 3          |
+| `==`     | comparison | binary   | left          | 4          |
+| `!=`     | comparison | binary   | left          | 4          |
+| `>`      | comparison | binary   | left          | 5          |
+| `<`      | comparison | binary   | left          | 5          |
+| `>=`     | comparison | binary   | left          | 5          |
+| `<=`     | comparison | binary   | left          | 5          |
 | `+`      | arithmetic | binary   | left          | 6          |
 | `-`      | arithmetic | binary   | left          | 6          |
 | `*`      | arithmetic | binary   | left          | 7          |
@@ -68,15 +77,6 @@ Exit codes: 0 when program runs successfully, 65 when a lexical or syntax error 
 | `%`      | arithmetic | binary   | left          | 7          |
 | `-`      | arithmetic | unary    | right         | 8          |
 | `!`      | logical    | unary    | right         | 8          |
-| `&&`     | logical    | binary   | left          | 3          |
-| `\|\|`   | logical    | binary   | left          | 2          |
-| `->`     | assignment | binary   | right         | 1          |
-| `>`      | comparison | binary   | left          | 5          |
-| `<`      | comparison | binary   | left          | 5          |
-| `==`     | comparison | binary   | left          | 4          |
-| `!=`     | comparison | binary   | left          | 4          |
-| `>=`     | comparison | binary   | left          | 5          |
-| `<=`     | comparison | binary   | left          | 5          |
 
 ### Literals
 
@@ -123,7 +123,7 @@ Token(type=STRING, lexeme="hello", literal=hello, line=1)
 ## Grammar
 
 ```
-program 	  → declaration* EOF
+program     → declaration* EOF
 declaration → varDecl | statement
 varDecl     → type IDENTIFIER ( "->" expression )? ";" | "seal" IDENTIFIER "->" expression ";"
 type        → "grain" | "dram" | "scroll" | "rune"
@@ -176,6 +176,8 @@ primary    → NUMBER | STRING | "boon" | "bane" | "nil" | IDENTIFIER | "(" expr
 | `nil`           | `nil`     | Fits any declared type.                                                   |
 | `rune`          | n/a       | No literal yet, so variables can only hold `nil`.                         |
 
+#### Typing rules
+
 - Fixed type: a variable’s type is set at declaration and cannot change.
 - `nil`: assignable to a variable of any type.
 - Promotion: `grain → dram` is allowed and converts the value
@@ -200,10 +202,15 @@ primary    → NUMBER | STRING | "boon" | "bane" | "nil" | IDENTIFIER | "(" expr
 
 - Evaluation order: left operand, then right
 - Arithmetic: `- * / %` and unary `-` accept numbers only. Operands are checked before the operation (`checkNumberOperand` for unary, `checkNumberOperands` for binary)
-  - `int op int` stays an int for `+ - * %`
-  - `int / int` is promoted to a float, (e.g. `5 / 2` is `2.5`)
-  - `int op float` converts the int to a float (e.g. `1 + 2.5` is `3.5`)
-  - `%` takes the sign of the left operand: `5.5 % 2.5` is `0.5` (`5.5 - 2.5*2`), `-5.5 % 2.5` is `-0.5` (`-5.5 - 2.5*(-2)`), `0.5 % 2` is `0.5`.
+  - Type promotion:
+    - `int op int` stays an int for `+ - * %`
+    - `int / int` is promoted to a float, (e.g. `5 / 2` is `2.5`)
+    - `int op float` converts the int to a float (e.g. `1 + 2.5` is `3.5`)
+  - `%` takes the sign of the left operand:
+    - `5.5 % 2.5` is `0.5` (`5.5 - 2.5*2`)
+    - `-5.5 % 2.5` is `-0.5` (`-5.5 - 2.5*(-2)`)
+    - `0.5 % 2` is `0.5`.
+  - Division by zero: `/` and `%` by zero are runtime errors.
 - `+` on strings: string + string concatenates; mixed types result in an error (e.g. "a" + 1 is an error)
 - Comparison: `< <= > >=` accept numbers only and return a boolean. Strings are not comparable.
 - Equality across types: values of different types are not equal, (e.g. `1 == "1"` is `bane`). Values are compared by value, not by reference.
@@ -211,7 +218,6 @@ primary    → NUMBER | STRING | "boon" | "bane" | "nil" | IDENTIFIER | "(" expr
   - `nil == bane` is `bane`.
   - `0.1 + 0.2 == 0.3` is `bane`. Floats are compared by exact value, and `0.1 + 0.2` could be stored as `0.30000000000000004`, which is not numerically equal to `0.3`.
   - `-0` and `0` are equal
-- Division by zero: `/` and `%` by zero are runtime errors.
 
 ### Scope and bindings
 
@@ -247,10 +253,11 @@ primary    → NUMBER | STRING | "boon" | "bane" | "nil" | IDENTIFIER | "(" expr
 
 ## Native functions
 
-| Name   | Arguments   | Returns                               | Notes                                                                                             |
+| Name     | Arguments   | Returns                                     | Notes                                                                                               |
+| -------- | ----------- | ------------------------------------------- | --------------------------------------------------------------------------------------------------- |
 | `oracle` | 1, `scroll` | one of 20 8-ball replies in scroll (string) | Random; the reply doesn't depend on the question. A non-scroll or blank question is a runtime error |
-| `draw` | 1, `grain`  | `n` number of cards drawn from deck   | Can only accept `grain (int)` between 1 and 22, no other data types allowed                       |
-| `scry` | 1, `scroll` | description of card in scroll (string) | Only accepts `scroll` as arguments, input must be an exact match of card, lowercase is a mismatch |
+| `draw`   | 1, `grain`  | `n` number of cards drawn from deck         | Can only accept `grain (int)` between 1 and 22, no other data types allowed                         |
+| `scry`   | 1, `scroll` | description of card in scroll (string)      | Only accepts `scroll` as arguments, input must be an exact match of card, lowercase is a mismatch   |
 
 ## Errors and diagnostics
 
@@ -279,15 +286,6 @@ Message format:
 | tests/lab5 | Functions | inline  | none         |
 
 ```
-python3 run_tests.py tests/lab1/<file>.arc
-python3 run_tests.py tests/lab2/<file>.arc
-python3 run_tests.py tests/lab3/<file>.arc
-python3 run_tests.py tests/lab4/<file>.arc
-python3 run_tests.py tests/lab5/<file>.arc
-
-```
-
-```
 python3 run_tests.py tests/lab1/invalid.arc
 python3 run_tests.py tests/lab2/comments.arc
 python3 run_tests.py tests/lab3/grouping.arc
@@ -309,6 +307,15 @@ python3 run_tests.py tests/lab5
 ```
 
 ## Sample code
+
+The programs/examples found under the examples folder can be run using the command:
+
+```
+./run examples/<file>.arc
+./run examples/tarot_reading.arc
+```
+
+### Program 1
 
 ```
 /> A witch brews a potion. Her mana is borrowed inside the spell block. </
@@ -333,7 +340,7 @@ reveal mana;
 reveal potency;
 ```
 
-Output:
+#### Output:
 
 ```
 Moonbrew
@@ -341,6 +348,101 @@ Moonbrew
 3
 10
 3.0
+```
+
+### Program 2
+
+```
+reveal "\n===== DRAW 1 =====";
+reveal draw(1);
+
+reveal "\n===== DRAW 2 =====";
+reveal draw(2);
+
+reveal "\n===== DRAW 3 =====";
+reveal draw(3);
+
+reveal "\n===== DRAW 5 =====";
+reveal draw(5);
+
+reveal "\n===== DRAW 7 =====";
+reveal draw(7);
+
+reveal "\n===== DRAW 10 =====";
+reveal draw(10);
+
+reveal "\n===== DRAW 12 =====";
+reveal draw(12);
+
+reveal scry("The Fool");
+
+/> expected:
+The Fool
+Upright: innocence, new beginnings, free spirit
+Reversed: recklessness, taken advantage of, inconsideration
+</
+```
+
+#### Output:
+
+```
+===== DRAW 1 =====
+Strength
+
+===== DRAW 2 =====
+Light: Death (reversed)
+Shadow: The Hierophant (reversed)
+
+===== DRAW 3 =====
+Past: The Hierophant
+Present: The Sun (reversed)
+Future: The Fool (reversed)
+
+===== DRAW 5 =====
+Present: The Magician
+Challenge: The Chariot (reversed)
+Past: The Moon (reversed)
+Future: The Fool (reversed)
+Outcome: The Emperor (reversed)
+
+===== DRAW 7 =====
+Past: Temperance (reversed)
+Present: The Empress (reversed)
+Hidden influences: The Fool (reversed)
+Obstacles: The Moon (reversed)
+Environment: The Star (reversed)
+Advice: The Chariot (reversed)
+Outcome: Judgement (reversed)
+
+===== DRAW 10 =====
+Present: Strength
+Challenge: The Fool (reversed)
+Foundation: The Empress
+Recent past: The Chariot
+Crown: The Moon (reversed)
+Near future: Judgement (reversed)
+Self: The Tower (reversed)
+Environment: Justice (reversed)
+Hopes and fears: The Devil
+Outcome: The Magician
+
+===== DRAW 12 =====
+Aries: Judgement (reversed)
+Taurus: Wheel of Fortune (reversed)
+Gemini: Temperance
+Cancer: The Tower
+Leo: The Hermit
+Virgo: The World
+Libra: The Empress
+Scorpio: The Magician (reversed)
+Sagittarius: The Hanged Man
+Capricorn: Death
+Aquarius: Strength
+Pisces: The Moon (reversed)
+
+The Fool
+Upright: innocence, new beginnings, free spirit
+Reversed: recklessness, taken advantage of, inconsideration
 ```
 
 ## Design rationale
@@ -353,10 +455,6 @@ Moonbrew
 - `rune` is declared but can't be initialized yet, because the language has no character literal. Rather than invent one, I left it unfinished.
 - Spells are closures: each call to a factory gets its own environment, so two counters from one factory don't share state.
 - `draw` returns one joined scroll, because the language has no lists.
-
-[Why the language is the way it is. Cover the choices that surprised you, the
-features you cut, and the decisions you reversed. Specific reasons, not
-approval of your own work.]
 
 ## Known limitations
 
