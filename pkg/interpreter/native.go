@@ -1,6 +1,7 @@
 package interpreter
 
 import "arkana/pkg/scanner"
+
 type NativeFunc struct {
 	name  string
 	arity int
@@ -19,7 +20,7 @@ func callNative(fn *NativeFunc, in *Interpreter, args []any, paren scanner.Token
 			if msg, ok := r.(string); ok {
 				panic(RuntimeError{Token: paren, Message: msg})
 			}
-			panic(r) 
+			panic(r)
 		}
 	}()
 	return fn.Call(in, args)
@@ -38,4 +39,5 @@ func (in *Interpreter) defineNative(name string, arity int, fn func(*Interpreter
 func (in *Interpreter) defineNatives() {
 	in.defineNative("draw", 1, drawCard{}.Call)
 	in.defineNative("scry", 1, scryCard)
+	in.defineNative("oracle", 1, oracleAsk)
 }
