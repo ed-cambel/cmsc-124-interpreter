@@ -7,7 +7,7 @@
 
 ## Overview
 
-This project involves designing and implementing an interpreter for a programming language developed as part of the CMSC 124 course. Arkana is a statistically typed scripting language with a witch theme, built for writing divination programs such as tarot readings. It is for hobbyists, who want to create programs in a magic-filled, whimsical way. Writing a porgram feels like casting spells, with the use of `spell` for its function declaration. It also has `grain`, `dram`, and `scroll` for the data types, which act as the 'ingredients' for the spell. The native functions center around tarot and horoscopes, tools used for divination and insight.
+This project involves designing and implementing an interpreter for a programming language developed as part of the CMSC 124 course. Arkana is a statically typed scripting language with a witch theme, built for writing divination programs such as tarot readings. It is for hobbyists, who want to create programs in a magic-filled, whimsical way. Writing a program feels like casting spells, with the use of `spell` for its function declaration. It also has `grain`, `dram`, `rune`, `omen`, and `scroll` for the data types, which act as the 'ingredients' for the spell. The native functions center around tarot and horoscopes, tools used for divination and insight.
 
 ## Host language and build
 
@@ -43,6 +43,7 @@ Exit codes: 0 when program runs successfully, 65 when a lexical or syntax error 
 | `dram`   | Floating-point data type                                                |
 | `scroll` | String data type                                                        |
 | `rune`   | Character data type                                                     |
+| `omen`   | Boolean data type                                                       |
 | `boon`   | Boolean value `true`                                                    |
 | `bane`   | Boolean value `false`                                                   |
 | `nil`    | No-value literal                                                        |
@@ -56,6 +57,8 @@ Exit codes: 0 when program runs successfully, 65 when a lexical or syntax error 
 | `skip`   | Skips to the next iteration of loop                                     |
 | `dispel` | Terminates loop                                                         |
 | `reveal` | Evaluates an expression and prints the value                            |
+| `spell`  | Declares a function                                                     |
+| `yield`  | Returns a value from a function (`nil` if none is given)                |
 
 ### Operators
 
@@ -126,7 +129,7 @@ Token(type=STRING, lexeme="hello", literal=hello, line=1)
 program     → declaration* EOF
 declaration → varDecl | statement
 varDecl     → type IDENTIFIER ( "->" expression )? ";" | "seal" IDENTIFIER "->" expression ";"
-type        → "grain" | "dram" | "scroll" | "rune"
+type        → "grain" | "dram" | "scroll" | "rune" | "omen"
 statement   → revStmt | exprStmt | blockStmt | whenStmt | ritualStmt | spellStmt | yieldStmt
 whenStmt    → "when" "(" expression ")" statement ( "lest" statement )?
 ritualStmt  → "ritual" "(" expression ")" statement
@@ -137,9 +140,9 @@ blockStmt   → "{" declaration* "}"
 revStmt     → "reveal" expression ";"
 yieldStmt   → "yield" expression? ";"
 exprStmt    → expression ";"
-spellStmt   → "spell" IDENTIFIER "(" parameters? ")" "{" declaration* "}"
+spellStmt   → "spell" IDENTIFIER "(" parameters? ")" blockStmt
 parameters  → paramType IDENTIFIER ( "," paramType IDENTIFIER )*
-paramType   → "grain" | "dram" | "scroll" | "spell"
+paramType   → "grain" | "dram" | "scroll" | "omen" | "spell" 
 
 expression → assignment
 assignment → IDENTIFIER "->" assignment | or
@@ -172,7 +175,7 @@ primary    → NUMBER | STRING | "boon" | "bane" | "nil" | IDENTIFIER | "(" expr
 | `grain`         | `int`     | -                                                                         |
 | `dram`          | `float64` | -                                                                         |
 | `scroll`        | `string`  | -                                                                         |
-| `boon` / `bane` | `bool`    | Literals only. No type keyword yet, so they can't be stored in variables. |
+| `omen`          | `bool`    | Holds `boon` (true) or `bane` (false)                                     |
 | `nil`           | `nil`     | Fits any declared type.                                                   |
 | `rune`          | n/a       | No literal yet, so variables can only hold `nil`.                         |
 
@@ -189,6 +192,7 @@ primary    → NUMBER | STRING | "boon" | "bane" | "nil" | IDENTIFIER | "(" expr
 - Numbers: trailing `.0` will be kept as is (e.g `2.0 + 3.0` prints `5.0`);
 - Nil: `nil`
 - Strings: without quotes (e.g. `“hello world”` prints `hello world`)
+- Bools: `boon` / `bane`
 - Non-terminating decimals: printed with up to 15 to 17 significant digits, as held by a `float64` (`1 / 3` prints `0.3333333333333333`)
 - Overflow: a result outside the 64-bit int range is a runtime error. `9223372036854775807 + 1` fails with `Integer overflow.`
 
@@ -202,15 +206,10 @@ primary    → NUMBER | STRING | "boon" | "bane" | "nil" | IDENTIFIER | "(" expr
 
 - Evaluation order: left operand, then right
 - Arithmetic: `- * / %` and unary `-` accept numbers only. Operands are checked before the operation (`checkNumberOperand` for unary, `checkNumberOperands` for binary)
-  - Type promotion:
-    - `int op int` stays an int for `+ - * %`
-    - `int / int` is promoted to a float, (e.g. `5 / 2` is `2.5`)
-    - `int op float` converts the int to a float (e.g. `1 + 2.5` is `3.5`)
-  - `%` takes the sign of the left operand:
-    - `5.5 % 2.5` is `0.5` (`5.5 - 2.5*2`)
-    - `-5.5 % 2.5` is `-0.5` (`-5.5 - 2.5*(-2)`)
-    - `0.5 % 2` is `0.5`.
-  - Division by zero: `/` and `%` by zero are runtime errors.
+  - `int op int` stays an int for `+ - * %`
+  - `int / int` is promoted to a float, (e.g. `5 / 2` is `2.5`); integer division is not implemented yet.
+  - `int op float` converts the int to a float (e.g. `1 + 2.5` is `3.5`)
+  - `%` takes the sign of the left operand: `5.5 % 2.5` is `0.5` (`5.5 - 2.5*2`), `-5.5 % 2.5` is `-0.5` (`-5.5 - 2.5*(-2)`), `0.5 % 2` is `0.5`.
 - `+` on strings: string + string concatenates; mixed types result in an error (e.g. "a" + 1 is an error)
 - Comparison: `< <= > >=` accept numbers only and return a boolean. Strings are not comparable.
 - Equality across types: values of different types are not equal, (e.g. `1 == "1"` is `bane`). Values are compared by value, not by reference.
@@ -253,7 +252,7 @@ primary    → NUMBER | STRING | "boon" | "bane" | "nil" | IDENTIFIER | "(" expr
 
 ## Native functions
 
-| Name     | Arguments   | Returns                                     | Notes                                                                                               |
+| Name   | Arguments   | Returns                               | Notes                                                                                             |
 | -------- | ----------- | ------------------------------------------- | --------------------------------------------------------------------------------------------------- |
 | `oracle` | 1, `scroll` | one of 20 8-ball replies in scroll (string) | Random; the reply doesn't depend on the question. A non-scroll or blank question is a runtime error |
 | `draw`   | 1, `grain`  | `n` number of cards drawn from deck         | Can only accept `grain (int)` between 1 and 22, no other data types allowed                         |
@@ -285,6 +284,15 @@ Message format:
 | tests/lab4 | Context   | inline  | none         |
 | tests/lab5 | Functions | inline  | none         |
 
+```
+python3 run_tests.py tests/lab1/<file>.arc
+python3 run_tests.py tests/lab2/<file>.arc
+python3 run_tests.py tests/lab3/<file>.arc
+python3 run_tests.py tests/lab4/<file>.arc
+python3 run_tests.py tests/lab5/<file>.arc
+```
+
+Sample:
 ```
 python3 run_tests.py tests/lab1/invalid.arc
 python3 run_tests.py tests/lab2/comments.arc
@@ -452,7 +460,7 @@ Reversed: recklessness, taken advantage of, inconsideration
 - Ints and floats kept as separate kinds, with 2 and 2.0 printing differently.
 - Lexical scope since a name resolves by where it is written, not by who called, so you can read a program’s lookups straight from the source.
 - Fixed types is observed. A variable declared `grain` can’t silently become a `scroll`, which catches wrong-type assignments at the point they happen. `grain` to `dram` is allowed because it loses nothing and matches the existing int-with-float arithmetic. The cost is an extra check on every declaration and assignment, plus the `nil` exception that makes uninitialized variables work.
-- `rune` is declared but can't be initialized yet, because the language has no character literal. Rather than invent one, I left it unfinished.
+- `rune` is declared but can't hold a character yet, because the language has no character literal. Rather than invent one, I left it unfinished.
 - Spells are closures: each call to a factory gets its own environment, so two counters from one factory don't share state.
 - `draw` returns one joined scroll, because the language has no lists.
 
@@ -460,12 +468,9 @@ Reversed: recklessness, taken advantage of, inconsideration
 
 - The REPL parses one line at a time, so a block, `when`, or `ritual` statement must fit on one line.
 - `--parse` and `--eval` only accept expressions terminated by `;`.
-- `boon/bane` values cannot be stored in variables, since there is no bool type keyword yet.
 - `rune` variables can only hold `nil`, since there is no `rune` literal yet.
 - `skip`, `dispel`, `augur`, `sign`, and `fate` are reserved but not implemented yet.
 - Recursion deeper than 1000 active calls is rejected, even where the Go stack could hold more.
-- [What doesn't work, what is unimplemented, where behavior is worse than you
-  would like.]
 
 ## Changelog
 
@@ -487,5 +492,7 @@ Reversed: recklessness, taken advantage of, inconsideration
 | Lab 5    | Extended grammar to add when statements                                                                |
 | Lab 5    | Added `ritual` while loop: `ritual (condition) statement`                                              |
 | Lab 5    | Added `draw` native function: `draw(n)`                                                                |
+| Lab 5    | Added `scry` native function: `scry(scroll)`                                                           |
 | Lab 5    | Added `oracle` native function: `oracle(scroll)`                                                       |
 | Lab 5    | Added the for form of ritual: ritual (init; condition; increment) statement                            |
+| Lab 5    | Added omen bool type, so `boon`/`bane` can be stored                                                   |

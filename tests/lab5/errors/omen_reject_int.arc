@@ -1,0 +1,1 @@
+omen x -> 0; /> expect runtime error: Type mismatch for variable 'x'. </

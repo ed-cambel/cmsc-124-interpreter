@@ -89,7 +89,7 @@ func (p *Parser) parseStatement() (stmt ast.Stmt) {
 func (p *Parser) parseDeclaration() (stmt ast.Stmt) {
 	defer p.recoverStatement(&stmt)
 
-	if p.match(scanner.GRAIN, scanner.DRAM, scanner.SCROLL, scanner.RUNE) {
+	if p.match(scanner.GRAIN, scanner.DRAM, scanner.SCROLL, scanner.RUNE, scanner.OMEN) {
 		return p.varDeclaration(p.previous(), false)
 	}
 
@@ -125,7 +125,7 @@ func (p *Parser) function() ast.Stmt {
 	var params []ast.Param
 	if !p.check(scanner.RIGHT_PAREN) {
 		for {
-			if !p.match(scanner.GRAIN, scanner.DRAM, scanner.SCROLL, scanner.SPELL) {
+			if !p.match(scanner.GRAIN, scanner.DRAM, scanner.SCROLL, scanner.OMEN, scanner.SPELL) {
 				p.ParseError(p.peek(), "Expect parameter type.")
 				panic(parseAbort{})
 			}
@@ -249,7 +249,7 @@ func (p *Parser) ritualStatement() ast.Stmt {
 	switch {
 	case p.match(scanner.SEMICOLON):
 		// no initializer
-	case p.match(scanner.GRAIN, scanner.DRAM, scanner.SCROLL, scanner.RUNE):
+	case p.match(scanner.GRAIN, scanner.DRAM, scanner.SCROLL, scanner.RUNE, scanner.OMEN):
 		initializer = p.varDeclaration(p.previous(), false) // consumes its own ';'
 	case p.match(scanner.SEAL):
 		initializer = p.varDeclaration(scanner.Token{}, true)
@@ -555,7 +555,7 @@ func (p *Parser) synchronize() {
 			if p.depth > 0 {
 				return
 			}
-		case scanner.GRAIN, scanner.DRAM, scanner.SCROLL, scanner.RUNE, scanner.SEAL:
+		case scanner.GRAIN, scanner.DRAM, scanner.SCROLL, scanner.RUNE, scanner.OMEN, scanner.SEAL:
 			return
 		}
 
